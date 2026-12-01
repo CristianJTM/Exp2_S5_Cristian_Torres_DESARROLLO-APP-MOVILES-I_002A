@@ -14,6 +14,9 @@ class Repartidor(
             EstadoPedido.EN_CAMINO -> {
                 "El pedido #${pedido.id} ya está en camino."
             }
+            EstadoPedido.ENVIADO -> {
+                "El pedido #${pedido.id} ya fue enviado."
+            }
             EstadoPedido.EN_PREPARACION -> {
                 "No se puede entregar el pedido #${pedido.id}: primero debe estar Listo."
             }
