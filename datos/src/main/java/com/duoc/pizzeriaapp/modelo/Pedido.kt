@@ -84,9 +84,11 @@ class Pedido(
 
     private fun esTransicionPermitida(nuevoEstado: EstadoPedido): Boolean {
         return when (estado) {
-            EstadoPedido.EN_PREPARACION -> nuevoEstado == EstadoPedido.LISTO
+            EstadoPedido.EN_PREPARACION ->
+                nuevoEstado == EstadoPedido.LISTO || nuevoEstado == EstadoPedido.ENVIADO
             EstadoPedido.LISTO -> nuevoEstado == EstadoPedido.EN_CAMINO && repartidor != null
             EstadoPedido.EN_CAMINO -> false
+            EstadoPedido.ENVIADO -> false
         }
     }
 
