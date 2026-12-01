@@ -87,6 +87,7 @@ class Pizzeria(
         return when (pedido.estado) {
             EstadoPedido.EN_CAMINO -> null
             EstadoPedido.EN_PREPARACION -> null
+            EstadoPedido.ENVIADO -> null
             EstadoPedido.LISTO -> {
                 val repartidor: Repartidor? = repartidores
                     .filter { it.zona == pedido.cliente.zona && it.disponible }
@@ -97,6 +98,9 @@ class Pizzeria(
             }
         }
     }
+
+    // Marca el pedido como enviado cuando la transición es válida.
+    fun marcarEnviado(pedido: Pedido): Boolean = pedido.cambiarEstado(EstadoPedido.ENVIADO)
 
     fun listarPedidos(): List<Pedido> = pedidos.toList()
 
@@ -113,7 +117,9 @@ class Pizzeria(
         }
 
         val completados: List<Pedido> = pedidosDelDia.filter {
-            it.estado == EstadoPedido.LISTO || it.estado == EstadoPedido.EN_CAMINO
+            it.estado == EstadoPedido.LISTO ||
+                it.estado == EstadoPedido.EN_CAMINO ||
+                it.estado == EstadoPedido.ENVIADO
         }
         val pendientes: List<Pedido> = pedidosDelDia.filter {
             it.estado == EstadoPedido.EN_PREPARACION
