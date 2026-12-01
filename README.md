@@ -1,26 +1,37 @@
 # PizzeriaApp
 
-Aplicación Android (Kotlin + Jetpack Compose) de la **Semana 5**. Parte de la
-migración del sistema de pizzería de consola (semanas 1-3) a Android (semana 4)
-y ahora está separada en **módulos Gradle reales**.
+Aplicación Android (Kotlin + Jetpack Compose) de la **Semana 6**, con mejoras
+posteriores de usabilidad. Parte de la migración del sistema de pizzería de
+consola (semanas 1-3) a Android (semana 4), quedó modularizada en la semana 5 y
+en la semana 6 incorpora **navegación entre pantallas, animaciones y gestión de
+pedidos**.
 
-La pantalla principal muestra el saludo de bienvenida y un **resumen dinámico**
-generado por la lógica de dominio: total de clientes registrados, total de
-pedidos realizados y nombre del último cliente registrado.
+La app permite consultar el resumen de la pizzería, ver clientes y productos,
+armar un pedido con carrito y administrar el estado de los pedidos.
 
 ## Estado
 
-Semana 5 completada: modularización en `:app`, `:datos`, `:ui` y `:utilidades`.
-El proyecto compila (`./gradlew assembleDebug`) y corre en el emulador. El
-repositorio está publicado en GitHub; esta entrega vive en la rama `semana5`
-(`main` conserva la entrega de la semana 4).
+Semana 6 completada, más mejoras de UX:
+
+- Navegación entre 4 pantallas **sin Navigation Compose** (estado simple) con
+  transiciones **Fade In/Out** (`AnimatedVisibility`).
+- Menú desplegable en la `TopAppBar` e indicador de progreso con mensaje
+  contextual al cambiar de pantalla.
+- Formularios de cliente y pedido mejorados (validación por campo, combos,
+  carrito con selector de cantidad y selección de cliente).
+- Estados de pedido con opción de **marcar como enviado** y separación entre
+  activos e historial.
+
+El proyecto compila (`./gradlew assembleDebug`) y los tests pasan
+(`./gradlew test`). Esta versión vive en `main`.
 
 ## Requisitos
 
 - Android Studio con AGP 9.5.1, Gradle 9.6 y Kotlin 2.2.10.
 - JDK 11 o superior.
 - Emulador o dispositivo con Android 7.0 (API 24) o superior.
-  Se recomienda **API 26+** porque el dominio usa `java.time.LocalDate`.
+  Se recomienda **API 26+** porque el dominio usa `java.time.LocalDate`
+  (el módulo `:app` tiene habilitado *core library desugaring*).
 
 ## Cómo ejecutar
 
@@ -33,19 +44,49 @@ Por línea de comandos:
 ```
 ./gradlew assembleDebug     # genera app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug      # instala en el emulador o dispositivo conectado
+./gradlew test              # ejecuta las pruebas unitarias de todos los módulos
 ```
 
-## Qué muestra la pantalla
+## Funcionalidades
 
-- **Bienvenidos a la mejor pizzería de la ciudad** (función `Greeting`).
-- **Clientes registrados**: total de clientes en la pizzería.
-- **Pedidos realizados**: total de pedidos registrados.
-- **Último cliente**: nombre del último cliente registrado.
+### Navegación y presentación
+- `TopAppBar` con ícono de menú que abre un **dropdown** con 4 opciones:
+  **Resumen, Clientes, Productos y Pedidos** (cada una con su ícono).
+- La navegación se resuelve con un `enum` (`Pantalla`) y un
+  `NavegacionViewModel`, sin librerías de routing.
+- Cada pantalla se envuelve en `AnimatedVisibility` con `fadeIn`/`fadeOut`.
+- Al cambiar de pantalla se muestra un `CircularProgressIndicator` con un
+  mensaje contextual ("Cargando clientes...", "Generando resumen de pedidos...",
+  etc.) mientras una corrutina (`delay` en `viewModelScope`) simula la carga.
 
-El resumen lo arma un `ViewModel` de `:ui` que expone `LiveData`; la pantalla los
-observa con `observeAsState`, así que se actualiza sola si los datos cambian.
-La fuente de datos de demostración es `DatosDemo`, que registra 4 clientes y 2
-pedidos demo.
+### Resumen
+- Saludo exacto **"Bienvenidos a la mejor pizzería de la ciudad"** (`Greeting`).
+- Tarjeta con total de clientes, total de pedidos y último cliente
+  (`ResumenViewModel` + `LiveData`).
+- **Registrar cliente**:
+  - Validación **por campo** (el error se marca solo en la casilla inválida;
+    el formulario no se borra si algo falla).
+  - La **zona** es un desplegable con las opciones fijas **Centro / Norte / Sur**.
+- **Registrar pedido**:
+  - **Selector de cliente** mediante una hoja inferior (`ModalBottomSheet`) con
+    búsqueda por nombre, correo o zona.
+  - **Producto** como desplegable (nombre y precio).
+  - **Carrito** con stepper: botón `-`, cantidad editable y botón `+`.
+    Si la cantidad es 1, el botón `-` quita el producto de la lista.
+  - El botón **Registrar pedido** envía todos los ítems del carrito como un
+    único pedido del cliente seleccionado.
+
+### Clientes
+- Lista de solo lectura con nombre, zona, correo y teléfono de cada cliente.
+
+### Productos
+- Lista de solo lectura con nombre, categoría y precio de cada producto.
+
+### Pedidos
+- Sección **Activos** con botón **Marcar enviado** en cada pedido.
+- Al marcarlo, el pedido pasa a estado **Enviado** y se mueve a la sección
+  **Enviados** (historial) en la parte inferior.
+- Estados disponibles: `EN_PREPARACION`, `LISTO`, `EN_CAMINO` y `ENVIADO`.
 
 ## Estructura modular
 
@@ -81,17 +122,25 @@ Cadena de dependencias entre módulos:
 - `servicio/` — Catalogo, Inventario, Pizzeria, Promocion, Promociones,
   DatosDemo (fuente única de los datos de demostración).
 - `datos/DatosUtil.kt` — `calcularSubtotal` y `Producto.detallarProducto`,
-  utilidades que sí dependen del modelo. Se movieron aquí para evitar una
-  dependencia circular entre `:utilidades` y `:datos`.
+  utilidades que sí dependen del modelo.
+- `Pizzeria` expone `listarClientes()`, `listarPedidos()`, `marcarEnviado()`,
+  entre otros. `EstadoPedido` incluye el estado terminal `ENVIADO`.
 
 ### `:ui` (Android library con Compose)
 
 `ui/src/main/java/com/duoc/pizzeriaapp/ui/`
 
-- `ResumenViewModel.kt` — expone `totalClientes`, `totalPedidos` y
-  `nombreUltimoCliente` como `LiveData`, leídos desde `DatosDemo`.
-- `ResumenScreen.kt` — pantalla Compose que observa el `ViewModel`
-  (`observeAsState`) e incluye el saludo `Greeting`.
+- `Pantalla.kt` — enum con las 4 pantallas, su título y mensaje de carga.
+- `NavegacionViewModel.kt` — pantalla actual, `isLoading` y destino en carga
+  (`LiveData`), con la corrutina del `delay`.
+- `ResumenViewModel.kt` — resumen, errores por campo del cliente, carrito de
+  pedido y selección de cliente (`LiveData`).
+- `ResumenScreen.kt` — host: `TopAppBar` + menú + `AnimatedVisibility`, y el
+  contenido de Resumen con sus formularios.
+- `PantallaClientes.kt`, `PantallaProductos.kt`, `PantallaPedidos.kt` — listas
+  de solo lectura; Pedidos incluye las secciones Activos/Enviados y la acción
+  de marcar enviado.
+- `PedidosViewModel.kt` — pedidos ordenados (activos primero) y `marcarEnviado`.
 - `theme/` — Color, Theme y Type de Compose.
 
 Namespace propio del módulo: `com.duoc.pizzeriaapp.ui`.
@@ -107,17 +156,30 @@ Namespace propio del módulo: `com.duoc.pizzeriaapp.ui`.
 
 Las versiones se centralizan en `gradle/libs.versions.toml`. Además de lo de la
 semana 4 se agregaron: `lifecycle-viewmodel-ktx`, `lifecycle-livedata-ktx`,
-`lifecycle-viewmodel-compose`, `androidx.compose.runtime:runtime-livedata` y
-`kotlinx-coroutines` (core/android).
+`lifecycle-viewmodel-compose`, `androidx.compose.runtime:runtime-livedata`,
+`kotlinx-coroutines` (core/android) y `androidx.compose.material:material-icons-core`
+(íconos del menú; no se usa `material-icons-extended`).
+
+## Pruebas
+
+```
+./gradlew test
+```
+
+- `:utilidades` — cálculos, formato, validaciones y vigencia.
+- `:datos` — `DatosUtil`, `ItemPedido` y `Pizzeria` (incluye las transiciones de
+  estado y `marcarEnviado`).
+- `:app` — prueba de ejemplo.
 
 ## Notas
 
-- Las clases de dominio no leen ni escriben en consola. Las funciones que antes
-  pedían datos por teclado ahora reciben parámetros y devuelven `String`,
-  `Boolean` o valores ya normalizados.
-- `:utilidades` y `:datos` son módulos Kotlin puros (JVM) porque modelo,
-  servicio y utils no dependen de `android.*` ni de Compose; solo `:ui` y
-  `:app` son módulos Android.
-- `DatosDemo` sigue siendo la fuente única de los datos de demostración. El
-  `ViewModel` de `:ui` la consume; no recrea datos.
-- Se requiere API 26+ en ejecución por el uso de `java.time.LocalDate`.
+- Las clases de dominio no leen ni escriben en consola: reciben parámetros y
+  devuelven `String`, `Boolean` o valores normalizados.
+- `:utilidades` y `:datos` son módulos Kotlin puros (JVM); solo `:ui` y `:app`
+  son módulos Android.
+- `DatosDemo` sigue siendo la fuente única de los datos de demostración; los
+  `ViewModel` de `:ui` la consumen y no recrean datos.
+- La navegación **no** usa Navigation Compose: se resuelve con estado simple +
+  `AnimatedVisibility`, como pide la pauta.
+- Se requiere API 26+ en ejecución por el uso de `java.time.LocalDate`
+  (`:app` aplica desugaring para API 24/25).
