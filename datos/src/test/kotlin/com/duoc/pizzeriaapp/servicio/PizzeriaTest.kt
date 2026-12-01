@@ -2,10 +2,13 @@ package com.duoc.pizzeriaapp.servicio
 
 import com.duoc.pizzeriaapp.modelo.Bebida
 import com.duoc.pizzeriaapp.modelo.Cliente
+import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
 import com.duoc.pizzeriaapp.modelo.Pizza
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PizzeriaTest {
@@ -59,5 +62,37 @@ class PizzeriaTest {
             )
         )
         assertEquals(0, pizzeria.listarPedidos().size)
+    }
+
+    @Test
+    fun `marcar enviado cambia el estado a ENVIADO`() {
+        val pizzeria = crearPizzeria()
+        val cliente = Cliente("Ana", "+56 9 5555 1111", "ana@demo.com", "Centro")
+        val pedido = requireNotNull(
+            pizzeria.registrarPedido(
+                cliente,
+                listOf(ItemPedido(pizzeria.productos.first(), 1)),
+                null
+            )
+        )
+
+        assertTrue(pizzeria.marcarEnviado(pedido))
+        assertEquals(EstadoPedido.ENVIADO, pedido.estado)
+    }
+
+    @Test
+    fun `un pedido enviado no puede volver a enviarse`() {
+        val pizzeria = crearPizzeria()
+        val cliente = Cliente("Ana", "+56 9 5555 1111", "ana@demo.com", "Centro")
+        val pedido = requireNotNull(
+            pizzeria.registrarPedido(
+                cliente,
+                listOf(ItemPedido(pizzeria.productos.first(), 1)),
+                null
+            )
+        )
+
+        assertTrue(pizzeria.marcarEnviado(pedido))
+        assertFalse(pizzeria.marcarEnviado(pedido))
     }
 }
