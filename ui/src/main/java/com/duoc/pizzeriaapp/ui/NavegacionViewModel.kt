@@ -30,9 +30,16 @@ class NavegacionViewModel : ViewModel() {
         cargar(Pantalla.Resumen)
     }
 
-    // Cambia de pantalla solo si el destino es distinto al actual (evita recargas inútiles).
+    // Cambia de pantalla; si se re-selecciona la actual, cancela una carga en curso.
     fun navegar(destino: Pantalla) {
         if (destino == _pantallaActual.value) {
+            // Si se estaba cargando otro destino, se cancela y se vuelve a la pantalla actual.
+            if (_isLoading.value == true) {
+                trabajoCarga?.cancel()
+                trabajoCarga = null
+                _pantallaEnCarga.value = destino
+                _isLoading.value = false
+            }
             return
         }
         cargar(destino)

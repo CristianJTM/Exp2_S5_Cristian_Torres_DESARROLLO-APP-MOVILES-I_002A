@@ -12,6 +12,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
@@ -28,39 +29,54 @@ fun PantallaPedidos(
     pedidosViewModel: PedidosViewModel = viewModel()
 ) {
     val pedidos by pedidosViewModel.pedidos.observeAsState(emptyList())
+    val mensaje by pedidosViewModel.mensaje.observeAsState()
 
-    if (pedidos.isEmpty()) {
-        Text(
-            text = "No hay pedidos registrados.",
-            modifier = modifier.padding(16.dp),
-            style = MaterialTheme.typography.bodyLarge
-        )
-        return
-    }
+    // Refresca al entrar para reflejar los pedidos registrados desde Resumen.
+    LaunchedEffect(Unit) { pedidosViewModel.actualizar() }
 
-    val activos = pedidos.filter { it.estado != EstadoPedido.ENVIADO }
-    val enviados = pedidos.filter { it.estado == EstadoPedido.ENVIADO }
-
-    LazyColumn(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (activos.isNotEmpty()) {
-            item { Text("Activos", style = MaterialTheme.typography.titleMedium) }
-            items(activos) { pedido ->
-                TarjetaPedido(
-                    pedido = pedido,
-                    onMarcarEnviado = { pedidosViewModel.marcarEnviado(pedido) }
-                )
-            }
+        mensaje?.let { texto ->
+            Text(
+                text = texto,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
 
-        if (enviados.isNotEmpty()) {
-            item { Text("Enviados", style = MaterialTheme.typography.titleMedium) }
-            items(enviados) { pedido ->
-                TarjetaPedido(pedido = pedido, onMarcarEnviado = null)
+        if (pedidos.isEmpty()) {
+            Text(
+                text = "No hay pedidos registrados.",
+                style = MaterialTheme.typography.bodyLarge
+            )
+        } else {
+            val activos = pedidos.filter { it.estado != EstadoPedido.ENVIADO }
+            val enviados = pedidos.filter { it.estado == EstadoPedido.ENVIADO }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (activos.isNotEmpty()) {
+                    item { Text("Activos", style = MaterialTheme.typography.titleMedium) }
+                    items(activos) { pedido ->
+                        TarjetaPedido(
+                            pedido = pedido,
+                            onMarcarEnviado = { pedidosViewModel.marcarEnviado(pedido) }
+                        )
+                    }
+                }
+
+                if (enviados.isNotEmpty()) {
+                    item { Text("Enviados", style = MaterialTheme.typography.titleMedium) }
+                    items(enviados) { pedido ->
+                        TarjetaPedido(pedido = pedido, onMarcarEnviado = null)
+                    }
+                }
             }
         }
     }
@@ -88,6 +104,8 @@ private fun TarjetaPedido(
             if (onMarcarEnviado != null) {
                 Button(
                     onClick = onMarcarEnviado,
+                    enabled = pedido.estado == EstadoPedido.EN_PREPARACION ||
+                        pedido.estado == EstadoPedido.EN_CAMINO,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)

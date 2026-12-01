@@ -88,7 +88,9 @@ fun ResumenScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(pantallaActual.titulo) },
+                title = {
+                    Text(if (isLoading) pantallaEnCarga.titulo else pantallaActual.titulo)
+                },
                 actions = {
                     Box {
                         IconButton(onClick = { menuAbierto = true }) {

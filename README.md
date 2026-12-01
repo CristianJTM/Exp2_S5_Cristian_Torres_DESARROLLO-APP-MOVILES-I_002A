@@ -167,8 +167,9 @@ semana 4 se agregaron: `lifecycle-viewmodel-ktx`, `lifecycle-livedata-ktx`,
 ```
 
 - `:utilidades` — cálculos, formato, validaciones y vigencia.
-- `:datos` — `DatosUtil`, `ItemPedido` y `Pizzeria` (incluye las transiciones de
-  estado y `marcarEnviado`).
+- `:datos` — `DatosUtil`, `ItemPedido` y `Pizzeria` (incluye `marcarEnviado`,
+  la cadena `EN_PREPARACION -> LISTO -> EN_CAMINO -> ENVIADO` y la terminalidad
+  de `ENVIADO`).
 - `:app` — prueba de ejemplo.
 
 ## Notas

@@ -16,17 +16,27 @@ class PedidosViewModel : ViewModel() {
     private val _pedidos = MutableLiveData<List<Pedido>>(emptyList())
     val pedidos: LiveData<List<Pedido>> = _pedidos
 
+    // Mensaje de resultado de la accion marcar enviado (exito o rechazo).
+    private val _mensaje = MutableLiveData<String?>(null)
+    val mensaje: LiveData<String?> = _mensaje
+
     init {
         actualizar()
     }
 
-    // Marca el pedido como enviado y recarga la lista ordenada.
+    // Marca el pedido como enviado y recarga la lista solo si la transicion fue valida.
     fun marcarEnviado(pedido: Pedido) {
-        pizzeria.marcarEnviado(pedido)
-        actualizar()
+        if (pizzeria.marcarEnviado(pedido)) {
+            _mensaje.value = "Pedido #${pedido.id} marcado como enviado."
+            actualizar()
+        } else {
+            _mensaje.value = "No se puede marcar como enviado el pedido #${pedido.id}."
+        }
     }
 
-    private fun actualizar() {
+    // Relee la fuente unica; se llama tambien al entrar a la pantalla para
+    // reflejar los pedidos registrados desde Resumen.
+    fun actualizar() {
         // Los enviados quedan al final porque ya no son prioridad.
         _pedidos.value = pizzeria.listarPedidos()
             .sortedBy { if (it.estado == EstadoPedido.ENVIADO) 1 else 0 }

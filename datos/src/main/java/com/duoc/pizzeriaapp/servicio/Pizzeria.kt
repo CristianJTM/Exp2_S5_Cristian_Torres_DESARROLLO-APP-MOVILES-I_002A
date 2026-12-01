@@ -116,10 +116,12 @@ class Pizzeria(
             return "No hay pedidos registrados hoy."
         }
 
-        val completados: List<Pedido> = pedidosDelDia.filter {
+        val listosOCamino: List<Pedido> = pedidosDelDia.filter {
             it.estado == EstadoPedido.LISTO ||
-                it.estado == EstadoPedido.EN_CAMINO ||
-                it.estado == EstadoPedido.ENVIADO
+                it.estado == EstadoPedido.EN_CAMINO
+        }
+        val enviados: List<Pedido> = pedidosDelDia.filter {
+            it.estado == EstadoPedido.ENVIADO
         }
         val pendientes: List<Pedido> = pedidosDelDia.filter {
             it.estado == EstadoPedido.EN_PREPARACION
@@ -141,8 +143,13 @@ class Pizzeria(
             }
 
             appendLine("------------------------------------------------------------")
-            appendLine("Pedidos listos o en camino: ${completados.size}")
-            for (pedido in completados) {
+            appendLine("Pedidos listos o en camino: ${listosOCamino.size}")
+            for (pedido in listosOCamino) {
+                appendLine("  #${pedido.id} - ${pedido.cliente.nombre} - ${pedido.estado.descripcion}")
+            }
+
+            appendLine("Pedidos enviados: ${enviados.size}")
+            for (pedido in enviados) {
                 appendLine("  #${pedido.id} - ${pedido.cliente.nombre} - ${pedido.estado.descripcion}")
             }
 

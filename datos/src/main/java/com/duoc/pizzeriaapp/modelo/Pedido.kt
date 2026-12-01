@@ -84,10 +84,12 @@ class Pedido(
 
     private fun esTransicionPermitida(nuevoEstado: EstadoPedido): Boolean {
         return when (estado) {
+            // El atajo a ENVIADO desde preparacion es deliberado (simplifica la demo);
+            // el flujo completo normal pasa por LISTO y EN_CAMINO.
             EstadoPedido.EN_PREPARACION ->
                 nuevoEstado == EstadoPedido.LISTO || nuevoEstado == EstadoPedido.ENVIADO
             EstadoPedido.LISTO -> nuevoEstado == EstadoPedido.EN_CAMINO && repartidor != null
-            EstadoPedido.EN_CAMINO -> false
+            EstadoPedido.EN_CAMINO -> nuevoEstado == EstadoPedido.ENVIADO
             EstadoPedido.ENVIADO -> false
         }
     }

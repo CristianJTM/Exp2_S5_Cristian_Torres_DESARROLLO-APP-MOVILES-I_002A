@@ -4,7 +4,9 @@ import com.duoc.pizzeriaapp.modelo.Bebida
 import com.duoc.pizzeriaapp.modelo.Cliente
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
+import com.duoc.pizzeriaapp.modelo.Pedido
 import com.duoc.pizzeriaapp.modelo.Pizza
+import com.duoc.pizzeriaapp.modelo.Repartidor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,6 +19,17 @@ class PizzeriaTest {
         val catalogo = Catalogo()
         catalogo.agregar(Bebida("Bebida Cola 1.5L", 2990.0))
         return Pizzeria(catalogo.listar(), Inventario(mapOf("Masa" to 1)), emptyList())
+    }
+
+    private fun registrarPedidoDemo(pizzeria: Pizzeria): Pedido {
+        val cliente = Cliente("Ana", "+56 9 5555 1111", "ana@demo.com", "Centro")
+        return requireNotNull(
+            pizzeria.registrarPedido(
+                cliente,
+                listOf(ItemPedido(pizzeria.productos.first(), 1)),
+                null
+            )
+        )
     }
 
     @Test
@@ -94,5 +107,56 @@ class PizzeriaTest {
 
         assertTrue(pizzeria.marcarEnviado(pedido))
         assertFalse(pizzeria.marcarEnviado(pedido))
+    }
+
+    @Test
+    fun `un pedido en preparacion pasa a listo`() {
+        val pedido = registrarPedidoDemo(crearPizzeria())
+
+        assertTrue(pedido.cambiarEstado(EstadoPedido.LISTO))
+        assertEquals(EstadoPedido.LISTO, pedido.estado)
+    }
+
+    @Test
+    fun `un pedido listo no pasa a en camino sin repartidor`() {
+        val pedido = registrarPedidoDemo(crearPizzeria())
+        pedido.cambiarEstado(EstadoPedido.LISTO)
+
+        assertFalse(pedido.cambiarEstado(EstadoPedido.EN_CAMINO))
+        assertEquals(EstadoPedido.LISTO, pedido.estado)
+    }
+
+    @Test
+    fun `un pedido listo con repartidor pasa a en camino`() {
+        val pedido = registrarPedidoDemo(crearPizzeria())
+        pedido.cambiarEstado(EstadoPedido.LISTO)
+        pedido.asignarRepartidor(Repartidor("Camila", "+56 9 1111 1111", "Centro", 1.2))
+
+        assertTrue(pedido.cambiarEstado(EstadoPedido.EN_CAMINO))
+        assertEquals(EstadoPedido.EN_CAMINO, pedido.estado)
+    }
+
+    @Test
+    fun `un pedido en camino pasa a enviado`() {
+        val pedido = registrarPedidoDemo(crearPizzeria())
+        pedido.cambiarEstado(EstadoPedido.LISTO)
+        pedido.asignarRepartidor(Repartidor("Camila", "+56 9 1111 1111", "Centro", 1.2))
+        pedido.cambiarEstado(EstadoPedido.EN_CAMINO)
+
+        assertTrue(pedido.cambiarEstado(EstadoPedido.ENVIADO))
+        assertEquals(EstadoPedido.ENVIADO, pedido.estado)
+    }
+
+    @Test
+    fun `un pedido enviado es terminal`() {
+        val pizzeria = crearPizzeria()
+        val pedido = registrarPedidoDemo(pizzeria)
+        assertTrue(pizzeria.marcarEnviado(pedido))
+
+        assertFalse(pedido.cambiarEstado(EstadoPedido.LISTO))
+        assertFalse(pedido.cambiarEstado(EstadoPedido.EN_CAMINO))
+        assertFalse(pedido.cambiarEstado(EstadoPedido.EN_PREPARACION))
+        assertFalse(pedido.cambiarEstado(EstadoPedido.ENVIADO))
+        assertEquals(EstadoPedido.ENVIADO, pedido.estado)
     }
 }
