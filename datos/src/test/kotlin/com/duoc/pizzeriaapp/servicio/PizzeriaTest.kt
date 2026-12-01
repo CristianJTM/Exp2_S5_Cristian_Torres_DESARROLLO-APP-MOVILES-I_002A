@@ -138,12 +138,13 @@ class PizzeriaTest {
 
     @Test
     fun `un pedido en camino pasa a enviado`() {
-        val pedido = registrarPedidoDemo(crearPizzeria())
+        val pizzeria = crearPizzeria()
+        val pedido = registrarPedidoDemo(pizzeria)
         pedido.cambiarEstado(EstadoPedido.LISTO)
         pedido.asignarRepartidor(Repartidor("Camila", "+56 9 1111 1111", "Centro", 1.2))
         pedido.cambiarEstado(EstadoPedido.EN_CAMINO)
 
-        assertTrue(pedido.cambiarEstado(EstadoPedido.ENVIADO))
+        assertTrue(pizzeria.marcarEnviado(pedido))
         assertEquals(EstadoPedido.ENVIADO, pedido.estado)
     }
 

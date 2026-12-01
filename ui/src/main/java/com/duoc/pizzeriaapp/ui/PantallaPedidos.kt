@@ -31,8 +31,9 @@ fun PantallaPedidos(
     val pedidos by pedidosViewModel.pedidos.observeAsState(emptyList())
     val mensaje by pedidosViewModel.mensaje.observeAsState()
 
-    // Refresca al entrar para reflejar los pedidos registrados desde Resumen.
-    LaunchedEffect(Unit) { pedidosViewModel.actualizar() }
+    // Refresca al entrar para reflejar los pedidos registrados desde Resumen
+    // y limpia el mensaje de la visita anterior.
+    LaunchedEffect(Unit) { pedidosViewModel.alEntrar() }
 
     Column(
         modifier = modifier

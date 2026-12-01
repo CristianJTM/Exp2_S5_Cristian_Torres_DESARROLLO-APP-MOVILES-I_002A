@@ -34,6 +34,12 @@ class PedidosViewModel : ViewModel() {
         }
     }
 
+    // Limpia el mensaje de la visita anterior y refresca la lista.
+    fun alEntrar() {
+        _mensaje.value = null
+        actualizar()
+    }
+
     // Relee la fuente unica; se llama tambien al entrar a la pantalla para
     // reflejar los pedidos registrados desde Resumen.
     fun actualizar() {
